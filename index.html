@@ -52,7 +52,6 @@
 
         html {
             scroll-behavior: smooth;
-            scroll-snap-type: y mandatory;
             font-family: var(--font-body);
         }
 
@@ -170,7 +169,6 @@
         .slide {
             min-height: 100vh;
             padding: var(--slide-padding);
-            scroll-snap-align: start;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -925,7 +923,10 @@
 
             goToSlide(index) {
                 if (index >= 0 && index < this.totalSlides) {
-                    this.slides[index].scrollIntoView({ behavior: 'smooth' });
+                    this.slides[index].scrollIntoView({ 
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
                 }
             }
 
@@ -963,17 +964,25 @@
                     }
                 });
 
-                // Mouse wheel navigation
-                let wheelTimeout;
+                // Mouse wheel navigation - smooth slide switching
+                let isScrolling = false;
+                let scrollCooldown = false;
+                
                 document.addEventListener('wheel', (e) => {
-                    clearTimeout(wheelTimeout);
-                    wheelTimeout = setTimeout(() => {
-                        if (e.deltaY > 0) {
-                            this.nextSlide();
-                        } else {
-                            this.prevSlide();
-                        }
-                    }, 50);
+                    if (scrollCooldown) return;
+                    
+                    const direction = e.deltaY > 0 ? 1 : -1;
+                    const targetSlide = this.currentSlide + direction;
+                    
+                    if (targetSlide >= 0 && targetSlide < this.totalSlides) {
+                        scrollCooldown = true;
+                        this.goToSlide(targetSlide);
+                        
+                        // Prevent rapid scrolling
+                        setTimeout(() => {
+                            scrollCooldown = false;
+                        }, 800);
+                    }
                 }, { passive: true });
 
                 // Touch/swipe support
